@@ -47,6 +47,7 @@ static const char* vehicle_name(uint8_t vehicleclass)
  *   tyre slip    drifting (rear)
  *   tyre lock    braking hard at speed (front)
  *   gear         1 normally, 2 while boosting: a shift when boost starts and when it ends
+ *   rpm          the engine, and above SHIFT_LIGHTS_FROM the heat of the ramjet, so shift lights warn before it explodes
  *
  * Most configurations set no thresholds and play at full volume for any value above 0, so each signal is exactly 0
  * unless something worth feeling happens. The limits come from recordings of all four vehicle types. */
@@ -62,6 +63,14 @@ static const char* vehicle_name(uint8_t vehicleclass)
 #define FULL_DRIFT          30.0
 #define MIN_HARD_BRAKE      0.3
 #define MIN_GRIP_SPEED      80.0    /* km/h, for drifting and braking */
+
+/* Revs sit at their maximum whenever the throttle is down (98% of a skim speeder race), which would keep shift lights
+ * flashing. Shift lights commonly start near 75% and flash from 98%, so the engine alone stays below that range. The
+ * ramjet climbs through it as it heats up (0 to 1 in about 7 s) and reaches the limiter in the critical phase, which
+ * ends in an explosion after about 2 s. Cooling down afterwards is not a warning, so it shows nothing. */
+#define MAX_RPM             10000
+#define SHIFT_LIGHTS_FROM   0.75
+#define SHIFT_LIGHTS_FULL   0.95
 
 enum { FL, FR, RL, RR };
 
@@ -119,6 +128,23 @@ static void map_bumps(SimData* simdata, GalacticRacerMap* map, const GalacticRac
     }
     map_suspension_velocity(simdata, travel);
     memcpy(simdata->suspension, travel, sizeof(travel));
+}
+
+static uint32_t shown_rpm(const GalacticRacerFrame* f)
+{
+    double rpm = limit(f->rpm / MAX_RPM, 0, 1) * (SHIFT_LIGHTS_FROM - 0.01);
+    switch (f->ramjetstate)
+    {
+        case GALACTICRACER_RAMJET_ENGAGING:
+        case GALACTICRACER_RAMJET_ACTIVE:
+            rpm = SHIFT_LIGHTS_FROM + (SHIFT_LIGHTS_FULL - SHIFT_LIGHTS_FROM) * limit(f->ramjetheat, 0, 1);
+            break;
+        case GALACTICRACER_RAMJET_CRITICAL:
+        case GALACTICRACER_RAMJET_GRACE:
+            rpm = 1;
+            break;
+    }
+    return (uint32_t) lround(rpm * MAX_RPM);
 }
 
 static void map_grip(SimData* simdata, const GalacticRacerFrame* f)
@@ -179,9 +205,9 @@ void map_galactic_racer_data(SimData* simdata, SimMap* simmap)
     simdata->simstatus = (live && driving) ? SIMAPI_STATUS_ACTIVEPLAY : SIMAPI_STATUS_MENU;
 
     simdata->velocity = (uint32_t) lroundf(fmaxf(f.speedkmh, 0));
-    simdata->rpms = (uint32_t) lroundf(fmaxf(f.rpm, 0));
-    simdata->maxrpm = 10000;
-    simdata->idlerpm = 1000;
+    simdata->rpms = shown_rpm(&f);
+    simdata->maxrpm = MAX_RPM;
+    simdata->idlerpm = 740;
 
     bool boosting = f.booststate == GALACTICRACER_BOOST_STARTING || f.booststate == GALACTICRACER_BOOST_ON;
     simdata->gear = boosting ? SIMAPI_GEAR_SECOND : SIMAPI_GEAR_FIRST;

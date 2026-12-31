@@ -22,6 +22,12 @@
 #define GALACTICRACER_BOOST_STARTING 3
 #define GALACTICRACER_BOOST_ON       4
 
+/* RamjetState: 0 is not ready, 1 ready, 6 cooling down, 7 exploded. */
+#define GALACTICRACER_RAMJET_ENGAGING 2
+#define GALACTICRACER_RAMJET_ACTIVE   3
+#define GALACTICRACER_RAMJET_CRITICAL 4
+#define GALACTICRACER_RAMJET_GRACE    5
+
 #pragma pack(push, 1)
 
 typedef struct
