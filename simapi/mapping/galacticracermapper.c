@@ -47,6 +47,7 @@ static const char* vehicle_name(uint8_t vehicleclass)
  *   tyre slip    drifting (rear)
  *   tyre lock    braking hard at speed (front)
  *   gear         1 normally, 2 while boosting: a shift when boost starts and when it ends
+ *   fuel         the afterburner's, 0 to 1: it burns while the afterburner is on and refills by itself
  *   rpm          the engine, and above SHIFT_LIGHTS_FROM the heat of the ramjet, so shift lights warn before it explodes
  *
  * Most configurations set no thresholds and play at full volume for any value above 0, so each signal is exactly 0
@@ -208,6 +209,8 @@ void map_galactic_racer_data(SimData* simdata, SimMap* simmap)
     simdata->rpms = shown_rpm(&f);
     simdata->maxrpm = MAX_RPM;
     simdata->idlerpm = 740;
+    simdata->fuel = limit(f.afterburnerenergy, 0, 1);
+    simdata->fuelcapacity = 1;
 
     bool boosting = f.booststate == GALACTICRACER_BOOST_STARTING || f.booststate == GALACTICRACER_BOOST_ON;
     simdata->gear = boosting ? SIMAPI_GEAR_SECOND : SIMAPI_GEAR_FIRST;
