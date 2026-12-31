@@ -233,6 +233,10 @@ int simapi_strtogame(const char* game)
     {
         sim = SIMULATOREXE_RICHARD_BURNS_RALLY;
     }
+    else if (sstrcicmp(game, "swgr") == 0)
+    {
+        sim = SIMULATOREXE_GALACTIC_RACER;
+    }
     else
     {
         sim = 0;
@@ -282,6 +286,8 @@ char* simapi_gametostr(SimulatorEXE sim)
             return "wf2";
         case SIMULATOREXE_RICHARD_BURNS_RALLY:
             return "rbr";
+        case SIMULATOREXE_GALACTIC_RACER:
+            return "swgr";
         default:
             return "default";
     }
@@ -329,6 +335,8 @@ char* simapi_gametofullstr(SimulatorEXE sim)
             return "Wreckfest 2";
         case SIMULATOREXE_RICHARD_BURNS_RALLY:
             return "Richard Burns Rally";
+        case SIMULATOREXE_GALACTIC_RACER:
+            return "Star Wars: Galactic Racer";
         default:
             return "default";
     }

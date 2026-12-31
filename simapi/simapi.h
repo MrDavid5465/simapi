@@ -44,6 +44,7 @@ typedef enum
     SIMULATORAPI_LMU                 = 10,
     SIMULATORAPI_WRECKFEST2          = 11,
     SIMULATORAPI_RICHARD_BURNS_RALLY = 12,
+    SIMULATORAPI_GALACTIC_RACER      = 13,
 }
 SimulatorAPI;
 
@@ -69,6 +70,7 @@ typedef enum
     SIMULATOREXE_FORZA_HORIZON_6              = 2483190, //fh6
     SIMULATOREXE_WRECKFEST2                   = 1203190, //wf2
     SIMULATOREXE_RICHARD_BURNS_RALLY          = 0000002, //rbr
+    SIMULATOREXE_GALACTIC_RACER               = 4078430, //swgr
 }
 SimulatorEXE;
 

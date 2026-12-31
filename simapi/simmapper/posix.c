@@ -26,6 +26,7 @@
 #include "../rbr.h"
 #include "../forzadef.h"
 #include "../r3edef.h"
+#include "../galacticracerdef.h"
 #include "../lmudef.h"
 #include "../simmap.h"
 
@@ -204,6 +205,10 @@ int simapi_strtogame(const char* game)
     {
         sim = SIMULATOREXE_RICHARD_BURNS_RALLY;
     }
+    else if (sstrcicmp(game, "swgr") == 0)
+    {
+        sim = SIMULATOREXE_GALACTIC_RACER;
+    }
     else
     {
         sim = 0;
@@ -253,6 +258,8 @@ char* simapi_gametostr(SimulatorEXE sim)
             return "wf2";
         case SIMULATOREXE_RICHARD_BURNS_RALLY:
             return "rbr";
+        case SIMULATOREXE_GALACTIC_RACER:
+            return "swgr";
         default:
             return "default";
     }
@@ -300,6 +307,8 @@ char* simapi_gametofullstr(SimulatorEXE sim)
             return "Wreckfest 2";
         case SIMULATOREXE_RICHARD_BURNS_RALLY:
             return "Richard Burns Rally";
+        case SIMULATOREXE_GALACTIC_RACER:
+            return "Star Wars: Galactic Racer";
         default:
             return "default";
     }
@@ -597,6 +606,15 @@ static int set_sim_info(SimInfo* si)
             si->SimSupportsHapticEffects = true;
             si->SimSupportsAdvancedUI = false;
             break;
+        case SIMULATORAPI_GALACTIC_RACER:
+            si->SimUsesUDP = false;
+            si->SimSupportsBasicTelemetry = true;
+            si->SimSupportsTyreEffects = true;
+            si->SimSupportsRealtimeTelemetry = false;
+            si->SimSupportsHapticEffects = true;
+            si->SimCalculatesSlipRatio = true;
+            si->SimSupportsAdvancedUI = false;
+            break;
         default:
             si->SimSupportsBasicTelemetry = true;
     }
@@ -662,7 +680,7 @@ SimulatorEXE simapi_get_sim_exe(SimInfo* si)
 {
     int pid = 0;
 
-    char* processes[19];
+    char* processes[20];
     processes[0] = AC_EXE;
     processes[1] = ACC_EXE;
     processes[2] = ACE_EXE;
@@ -682,8 +700,9 @@ SimulatorEXE simapi_get_sim_exe(SimInfo* si)
     processes[16] = FORZA_HORIZON_5_EXE;
     processes[17] = FORZA_HORIZON_6_EXE;
     processes[18] = RACE_ROOM_EXE;
+    processes[19] = GALACTIC_RACER_EXE;
 
-    SimulatorEXE sim_exe[19];
+    SimulatorEXE sim_exe[20];
     sim_exe[0] = SIMULATOREXE_ASSETTO_CORSA;
     sim_exe[1] = SIMULATOREXE_ASSETTO_CORSA_COMPETIZIONE;
     sim_exe[2] = SIMULATOREXE_ASSETTO_CORSA_EVO;
@@ -703,8 +722,9 @@ SimulatorEXE simapi_get_sim_exe(SimInfo* si)
     sim_exe[16] = SIMULATOREXE_FORZA_HORIZON_5;
     sim_exe[17] = SIMULATOREXE_FORZA_HORIZON_6;
     sim_exe[18] = SIMULATOREXE_RACE_ROOM;
+    sim_exe[19] = SIMULATOREXE_GALACTIC_RACER;
 
-    struct SimProcessInfo r = get_process_match(processes, 18);
+    struct SimProcessInfo r = get_process_match(processes, 20);
 
     if(r.pid >= 0)
     {
@@ -1198,6 +1218,34 @@ SimInfo simapi_get_sim(SimData* simdata, SimMap* simmap, bool force_udp, int (*s
                 simapi_log(SIMAPI_LOGLEVEL_DEBUG, "Could not find r3e telemetry shared memory file. Err %i", r3e_sim_file);
             }
             break;
+        case SIMULATOREXE_GALACTIC_RACER:
+            simapi_log(SIMAPI_LOGLEVEL_DEBUG, "Found running process for Star Wars: Galactic Racer");
+            int swgr_sim_file = check_sim_file("/dev/shm/" GALACTIC_RACER_FILE);
+            if (swgr_sim_file > 0)
+            {
+                si.simulatorapi = SIMULATORAPI_GALACTIC_RACER;
+                int swgr_error = simapi_init(simdata, simmap, SIMULATORAPI_GALACTIC_RACER, simexe);
+                if (swgr_error == 0)
+                {
+                    simapi_datamap(simdata, simmap, SIMULATORAPI_GALACTIC_RACER, false, NULL);
+                    simdata->simon = true;
+                    simdata->simapi = SIMULATORAPI_GALACTIC_RACER;
+                    simdata->simexe = simexe;
+
+                    si.isSimOn = true;
+                    si.simulatorapi = simdata->simapi;
+                    si.mapapi = si.simulatorapi;
+                    si.simulatorexe = simdata->simexe;
+                    set_sim_info(&si);
+
+                    return si;
+                }
+            }
+            else
+            {
+                simapi_log(SIMAPI_LOGLEVEL_DEBUG, "Could not find Galactic Racer telemetry, is the GalacticRacerShm mod installed? Err %i", swgr_sim_file);
+            }
+            break;
         case SIMULATOREXE_FORZA_HORIZON_5:
         case SIMULATOREXE_FORZA_HORIZON_6:
             simapi_log(SIMAPI_LOGLEVEL_DEBUG, "Found running process for Forza");
@@ -1323,6 +1371,11 @@ int simapi_datamap(SimData* simdata, SimMap* simmap, SimulatorAPI simulatorapi, 
         case SIMULATORAPI_RACE_ROOM:
 
             map_r3e_data(simdata, simmap);
+            break;
+
+        case SIMULATORAPI_GALACTIC_RACER:
+
+            map_galactic_racer_data(simdata, simmap);
             break;
 
         case SIMULATORAPI_LMU:
@@ -1561,6 +1614,21 @@ int simapi_init(SimData* simdata, SimMap* simmap, SimulatorAPI simulator, Simula
 
             break;
 
+        case SIMULATORAPI_GALACTIC_RACER :
+
+            if(simmap->swgr.has_telemetry == true)
+            {
+                return 0;
+            }
+            simmap->swgr.fd_telemetry = shm_open(GALACTIC_RACER_FILE, O_RDONLY, 0);
+            if (simmap->swgr.fd_telemetry == -1)
+            {
+                return SIMAPI_ERROR_NODATA;
+            }
+            simmap->swgr.has_telemetry=true;
+
+            break;
+
         case SIMULATORAPI_RFACTOR2 :
 
             if(simmap->rf2.has_telemetry == true)
@@ -1719,6 +1787,16 @@ int simapi_sim_clear(SimData* simdata, SimMap* simmap, bool issimd)
         }
 
         simmap->r3e.has_telemetry = false;
+    }
+
+    if(simmap->swgr.has_telemetry==true)
+    {
+        if (close(simmap->swgr.fd_telemetry) == -1)
+        {
+            return 0401200;
+        }
+
+        simmap->swgr.has_telemetry = false;
     }
 
     if(simmap->rf2.has_telemetry==true)

@@ -10,6 +10,7 @@
 | Live For Speed | Live For Speed | udp | N/A | Bronze | |
 | BeamNG | Live For Speed | udp | N/A | Bronze | |
 | Dirt Rally 2 | Dirt Rally | udp | N/A | Bronze | |
+| Star Wars: Galactic Racer | Galactic Racer | shm (native) | GalacticRacerShm (UE4SS mod) | Silver | |
 | American Truck Simulator | Truck Simulator | [shm (native)](https://spacefreak18.github.io/simapi/sharedmemory) | [scs-sdk-plugin](https://github.com/alxwk/scs-sdk-plugin) | Silver | |
 | Euro Truck Simulator 2 | Truck Simulator | [shm (native)](https://spacefreak18.github.io/simapi/sharedmemory) | [scs-sdk-plugin](https://github.com/alxwk/scs-sdk-plugin) | Silver | |
 
