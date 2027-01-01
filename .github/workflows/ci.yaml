@@ -3,6 +3,8 @@ name: Make Packages
 on:
   push:
     tags: [ "*" ]
+    # builds everything and releases nothing
+    branches: [ "ci/**" ]
   workflow_dispatch: {}
   # Called by release-please.yml once it has cut a release. A tag pushed by
   # release-please carries the default GITHUB_TOKEN, and GitHub deliberately
@@ -66,6 +68,8 @@ jobs:
           v=""
           [ "$GITHUB_REF_TYPE" = tag ] && v="${GITHUB_REF_NAME#v}"
           case "$v" in [0-9]*) ;; *) v="0.0.0" ;; esac
+          # an rpm version has no hyphen, and ~ sorts a beta before its release
+          v=$(printf '%s' "$v" | sed 's/-/~/')
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "packaging as version $v"
 
@@ -109,9 +113,10 @@ jobs:
 
       - name: Release the packages
         if: github.ref_type == 'tag' || inputs.release_tag != ''
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
+          prerelease: ${{ contains(inputs.release_tag || github.ref_name, '-beta.') }}
           files: |
             simd-*.deb
             libsimapi-*.deb
@@ -191,6 +196,8 @@ jobs:
           v=""
           [ "$GITHUB_REF_TYPE" = tag ] && v="${GITHUB_REF_NAME#v}"
           case "$v" in [0-9]*) ;; *) v="0.0.0" ;; esac
+          # an rpm version has no hyphen, and ~ sorts a beta before its release
+          v=$(printf '%s' "$v" | sed 's/-/~/')
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Build both rpms
@@ -230,9 +237,10 @@ jobs:
 
       - name: Release the packages
         if: github.ref_type == 'tag' || inputs.release_tag != ''
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
+          prerelease: ${{ contains(inputs.release_tag || github.ref_name, '-beta.') }}
           files: |
             simd-*.rpm
             libsimapi-*.rpm
@@ -323,9 +331,10 @@ jobs:
         # builds everything correctly and then reports failure on a step that
         # cannot work, which makes a green build look broken.
         if: github.ref_type == 'tag' || inputs.release_tag != ''
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
+          prerelease: ${{ contains(inputs.release_tag || github.ref_name, '-beta.') }}
           files: "simd-*-x86_64.AppImage"
           # release-please writes the release body from the changelog it just
           # generated. Letting this action generate its own notes as well would
@@ -379,9 +388,10 @@ jobs:
 
       - name: Release the Package
         if: github.ref_type == 'tag' || inputs.release_tag != ''
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
+          prerelease: ${{ contains(inputs.release_tag || github.ref_name, '-beta.') }}
           files: tools/distro/flatpak/simd.flatpak
           # release-please writes the release body from the changelog it just
           # generated. Letting this action generate its own notes as well would
