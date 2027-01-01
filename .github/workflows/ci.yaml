@@ -205,6 +205,8 @@ jobs:
         run: |
           set -eux
           rpmdev-setuptree
+          # a Version line in the spec wins over --define, so set it there
+          sed -i "s/^Version:.*/Version: ${{ steps.pkgver.outputs.version }}/" tools/distro/fedora/rpm/{simapi,simd}.spec
           # Stage this checkout as the source, so an rpm's contents are the
           # commit it was built from rather than whatever the default branch
           # holds -- see the %prep comment in each spec.
